@@ -3,16 +3,73 @@
 ![OpenCode](https://img.shields.io/badge/OpenCode-V2-111827)
 ![Skills](https://img.shields.io/badge/skills-5-2563eb)
 ![Commits](https://img.shields.io/badge/commits-Conventional%20Commits-f59e0b)
+![License](https://img.shields.io/badge/license-Unlicense-blue)
 
-Reusable [OpenCode](https://opencode.ai) skills for running repository work through a disciplined development workflow: planning, small vertical tasks, TDD, independent subagent review, fresh verification, explicit human approval gates, and a controlled finish.
+Reusable agent skills for [OpenCode](https://opencode.ai), Claude Code, and Codex that run repository work through a disciplined development workflow: planning, small vertical tasks, TDD, independent subagent review, fresh verification, explicit human approval gates, and a controlled finish.
 
 **Languages:** [English](#english) | [Português](#portugues)
+
+## Index / Índice
+
+### English
+
+- [Overview](#en-overview)
+- [Design goals](#en-design-goals)
+- [Workflow at a glance](#en-workflow)
+- [The five skills](#en-skills)
+- [Skill reference](#en-skill-reference)
+  - [`dev-flow`](#en-skill-dev-flow)
+  - [`dev-plan`](#en-skill-dev-plan)
+  - [`dev-task`](#en-skill-dev-task)
+  - [`dev-debug`](#en-skill-dev-debug)
+  - [`dev-finish`](#en-skill-dev-finish)
+- [Non-negotiable rules](#en-rules)
+- [Requirements](#en-requirements)
+- [Installation](#en-installation)
+  - [OpenCode](#en-install-opencode)
+  - [Claude Code — manual](#en-install-claude-code)
+  - [Codex — manual](#en-install-codex)
+  - [Agent-assisted installation](#en-install-agent)
+  - [Updating](#en-updating)
+- [Usage](#en-usage)
+- [Repository layout](#en-layout)
+- [Tradeoffs](#en-tradeoffs)
+- [Contributing](#en-contributing)
+- [License](#en-license)
+
+### Português
+
+- [Visão geral](#pt-visao-geral)
+- [Objetivos de design](#pt-objetivos)
+- [Fluxo em uma visão geral](#pt-fluxo)
+- [As cinco skills](#pt-skills)
+- [Referência das skills](#pt-referencia-skills)
+  - [`dev-flow`](#pt-skill-dev-flow)
+  - [`dev-plan`](#pt-skill-dev-plan)
+  - [`dev-task`](#pt-skill-dev-task)
+  - [`dev-debug`](#pt-skill-dev-debug)
+  - [`dev-finish`](#pt-skill-dev-finish)
+- [Regras invioláveis](#pt-regras)
+- [Requisitos](#pt-requisitos)
+- [Instalação](#pt-instalacao)
+  - [OpenCode](#pt-install-opencode)
+  - [Claude Code — manual](#pt-install-claude-code)
+  - [Codex — manual](#pt-install-codex)
+  - [Instalação assistida por agente](#pt-install-agent)
+  - [Atualização](#pt-atualizacao)
+- [Uso](#pt-uso)
+- [Estrutura do repositório](#pt-estrutura)
+- [Tradeoffs](#pt-tradeoffs)
+- [Contribuição](#pt-contribuicao)
+- [Licença](#pt-licenca)
 
 ---
 
 <a id="english"></a>
 
 ## English
+
+<a id="en-overview"></a>
 
 ### Overview
 
@@ -28,6 +85,8 @@ Reusable [OpenCode](https://opencode.ai) skills for running repository work thro
 
 The skills are plain `SKILL.md` files with no scripts, runtime dependencies, or bundled secrets.
 
+<a id="en-design-goals"></a>
+
 ### Design goals
 
 | Goal | How the skills achieve it |
@@ -39,6 +98,8 @@ The skills are plain `SKILL.md` files with no scripts, runtime dependencies, or 
 | Keep the human in control | Every task starts only after explicit authorization; work stops after each task commit for review. |
 | Prevent false "done" claims | The main agent must run fresh verification commands and read their output before committing or reporting completion. |
 | Protect long-running work | Progress and decisions are recorded in files so they survive context compaction. |
+
+<a id="en-workflow"></a>
 
 ### Workflow at a glance
 
@@ -83,6 +144,8 @@ dev-finish
   - clean up worktree or temporary branch
 ```
 
+<a id="en-skills"></a>
+
 ### The five skills
 
 | Skill | Phase | Trigger | Primary output |
@@ -93,7 +156,11 @@ dev-finish
 | `dev-debug` | Recover | Unexpected failure or active bugfix | Root cause, regression test, reviewed fix |
 | `dev-finish` | Close | After all tasks are complete and user authorizes finish | Whole-branch review, green suite, checklist, integration, cleanup |
 
+<a id="en-skill-reference"></a>
+
 ### Skill reference
+
+<a id="en-skill-dev-flow"></a>
 
 #### `dev-flow` — orchestrator
 
@@ -111,6 +178,8 @@ dev-finish
 
 **Typical use:** start a full feature or bugfix with `@dev-flow` so the agent loads the complete conductor and cannot silently skip a phase.
 
+<a id="en-skill-dev-plan"></a>
+
 #### `dev-plan` — requirements, spec, task split, and isolation
 
 `dev-plan` is always phase 1. Its job is to make the work small, explicit, and provable before any production code exists.
@@ -125,6 +194,8 @@ dev-finish
 6. **Pause at the human gate** — presents the plan and Task 1 brief and waits for explicit authorization. It does not load `dev-task` or start coding until authorized.
 
 **Exit gate:** acceptance criteria explicit, every task has files/interfaces/tests/checkable result, branch or worktree exists, no production code written, and Task 1 authorization requested.
+
+<a id="en-skill-dev-task"></a>
 
 #### `dev-task` — authorized task execution loop
 
@@ -146,6 +217,8 @@ dev-finish
 
 **Exit gate:** every authorized task has an implementer report, spec PASS, quality PASS, closed findings, main-agent fresh verification, a commit, and a presented review package. It never auto-starts the next task.
 
+<a id="en-skill-dev-debug"></a>
+
 #### `dev-debug` — root-cause debugging and regression proof
 
 `dev-debug` handles unexpected failures and bugfixes without guessing. The main agent orchestrates and a fresh fix subagent investigates.
@@ -163,6 +236,8 @@ dev-finish
 
 **Exit gate:** root cause recorded, regression test failed before and passes after, full suite green with fresh output, fix independently reviewed, and main agent has committed it.
 
+<a id="en-skill-dev-finish"></a>
+
 #### `dev-finish` — whole-branch review, verification, integration, and cleanup
 
 `dev-finish` runs only after all tasks are complete and the user explicitly authorizes finishing.
@@ -178,6 +253,8 @@ dev-finish
 
 **Exit gate:** whole branch PASS from a fresh reviewer, findings fixed/re-reviewed or explicitly declined with reasons, fresh green full suite, every requirement verified with evidence, integration carried out, and cleanup done or documented. Only then may the agent say the work is done.
 
+<a id="en-rules"></a>
+
 ### Non-negotiable rules across the workflow
 
 - No production code before a test that failed for the expected reason.
@@ -192,11 +269,15 @@ dev-finish
 - Multi-task progress and rulings are persisted in a file so they survive context compaction.
 - If the subagent tool is unavailable, the agent stops and asks the user before doing inline work.
 
+<a id="en-requirements"></a>
+
 ### Requirements
 
 - OpenCode V2, Claude Code, or Codex CLI/IDE with `SKILL.md` discovery.
 - A runtime with fresh-context subagent delegation; otherwise the skills intentionally stop and ask rather than silently degrading.
 - Git repository workflows with branches or worktrees and a test suite.
+
+<a id="en-installation"></a>
 
 ### Installation
 
@@ -207,6 +288,8 @@ Clone the repository:
 ```sh
 git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
 ```
+
+<a id="en-install-opencode"></a>
 
 #### OpenCode
 
@@ -229,6 +312,8 @@ dev-plan
 dev-task
 ```
 
+<a id="en-install-claude-code"></a>
+
 #### Claude Code — manual installation
 
 Claude Code loads personal skills from `~/.claude/skills/<skill-name>/SKILL.md` and supports symlinked skill folders. Create one symlink per skill:
@@ -246,6 +331,8 @@ done
   cp -r ~/dev-flow-skills/skills/dev-* ~/.claude/skills/
   ```
 - **Verify:** run `/skills` to see the five skills. Invoke `/dev-flow`, `/dev-plan`, `/dev-task`, `/dev-debug`, or `/dev-finish`; Claude Code can also trigger them implicitly from their descriptions.
+
+<a id="en-install-codex"></a>
 
 #### Codex — manual installation
 
@@ -269,6 +356,8 @@ done
   [features]
   omit_skill_descriptions = false
   ```
+
+<a id="en-install-agent"></a>
 
 #### Agent-assisted installation (Claude Code and Codex)
 
@@ -308,6 +397,8 @@ Follow these steps:
 
 The agent should not modify the skill files themselves. Updates continue to arrive through `git pull` in `~/dev-flow-skills`.
 
+<a id="en-updating"></a>
+
 #### Updating
 
 ```sh
@@ -316,6 +407,8 @@ git pull
 ```
 
 OpenCode reloads local skill files on change; use `/reload` if the list does not refresh immediately. Claude Code and Codex follow symlink targets and detect local skill changes automatically; restart or reload if a change does not appear right away.
+
+<a id="en-usage"></a>
 
 ### Usage
 
@@ -354,10 +447,13 @@ Expected human interaction points:
 4. After the final task, authorize `dev-finish`.
 5. Confirm merge/PR/keep choices and any cleanup actions.
 
+<a id="en-layout"></a>
+
 ### Repository layout
 
 ```text
 dev-flow-skills/
+├── LICENSE
 ├── README.md
 └── skills/
     ├── dev-debug/SKILL.md
@@ -366,6 +462,8 @@ dev-flow-skills/
     ├── dev-plan/SKILL.md
     └── dev-task/SKILL.md
 ```
+
+<a id="en-tradeoffs"></a>
 
 ### Tradeoffs
 
@@ -377,19 +475,27 @@ This workflow is deliberately stricter and slower than a single-pass implementat
 
 The payoff is independent review, cleaner main-agent context, fewer unverified "done" claims, smaller commits, and a clear human decision point at every task boundary.
 
+<a id="en-contributing"></a>
+
 ### Contributing
 
 Issues and pull requests are welcome. Keep changes focused, preserve the hard gates and authorization checkpoints in the skill instructions, and use Conventional Commits for commits.
 
+<a id="en-license"></a>
+
 ### License
 
-No license has been added to this repository yet. Until a license is chosen, all rights are reserved by the repository owner.
+This repository is released into the public domain under the [Unlicense](LICENSE). You may use, copy, modify, distribute, and sell it for any purpose, commercial or non-commercial, without attribution or restrictions.
+
+See [`LICENSE`](LICENSE) for the full text.
 
 ---
 
 <a id="portugues"></a>
 
 ## Português
+
+<a id="pt-visao-geral"></a>
 
 ### Visão geral
 
@@ -405,6 +511,8 @@ No license has been added to this repository yet. Until a license is chosen, all
 
 As skills são arquivos `SKILL.md` puros, sem scripts, dependências de runtime ou segredos embutidos.
 
+<a id="pt-objetivos"></a>
+
 ### Objetivos de design
 
 | Objetivo | Como as skills fazem isso |
@@ -416,6 +524,8 @@ As skills são arquivos `SKILL.md` puros, sem scripts, dependências de runtime 
 | Manter o humano no controle | Cada task só começa após autorização explícita; o trabalho para após o commit de cada task para revisão. |
 | Impedir falsas declarações de "pronto" | O agente principal precisa rodar comandos de verificação frescos e ler a saída antes de commitar ou reportar conclusão. |
 | Proteger trabalho longo | Progresso e decisões são gravados em arquivos para sobreviver à compactação de contexto. |
+
+<a id="pt-fluxo"></a>
 
 ### Fluxo em uma visão geral
 
@@ -460,6 +570,8 @@ dev-finish
   - limpa worktree ou branch temporária
 ```
 
+<a id="pt-skills"></a>
+
 ### As cinco skills
 
 | Skill | Fase | Gatilho | Saída principal |
@@ -470,7 +582,11 @@ dev-finish
 | `dev-debug` | Recuperação | Falha inesperada ou correção de bug | Causa raiz, teste de regressão e correção revisada |
 | `dev-finish` | Encerramento | Após todas as tasks e com autorização para finalizar | Revisão do branch inteiro, suíte verde, checklist, integração e limpeza |
 
+<a id="pt-referencia-skills"></a>
+
 ### Referência das skills
+
+<a id="pt-skill-dev-flow"></a>
 
 #### `dev-flow` — orquestrador
 
@@ -488,6 +604,8 @@ dev-finish
 
 **Uso típico:** começar uma feature ou bugfix completo com `@dev-flow`, para carregar o maestro completo e não deixar o agente pular uma fase silenciosamente.
 
+<a id="pt-skill-dev-plan"></a>
+
 #### `dev-plan` — requisitos, spec, divisão em tasks e isolamento
 
 `dev-plan` é sempre a fase 1. O trabalho dele é deixar o trabalho pequeno, explícito e comprovável antes de existir qualquer código de produção.
@@ -502,6 +620,8 @@ dev-finish
 6. **Parar no gate humano** — apresenta o plano e o brief da Task 1 e espera autorização explícita. Não carrega o `dev-task` nem começa a codar até ser autorizado.
 
 **Exit gate:** critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
+
+<a id="pt-skill-dev-task"></a>
 
 #### `dev-task` — loop de execução de task autorizada
 
@@ -523,6 +643,8 @@ dev-finish
 
 **Exit gate:** toda task autorizada tem relatório do implementador, PASS de spec, PASS de qualidade, achados encerrados, verificação fresca do agente principal, commit e pacote de revisão apresentado. Nunca começa a próxima task automaticamente.
 
+<a id="pt-skill-dev-debug"></a>
+
 #### `dev-debug` — debug por causa raiz e prova de regressão
 
 `dev-debug` trata falhas inesperadas e correções de bug sem chutar. O agente principal orquestra e um fix subagent fresco investiga.
@@ -540,6 +662,8 @@ dev-finish
 
 **Exit gate:** causa raiz registrada, teste de regressão falhou antes e passa depois, suíte completa verde com saída fresca, correção revisada de forma independente e commitada pelo agente principal.
 
+<a id="pt-skill-dev-finish"></a>
+
 #### `dev-finish` — revisão do branch inteiro, verificação, integração e limpeza
 
 `dev-finish` roda só depois que todas as tasks estão completas e o usuário autoriza explicitamente finalizar.
@@ -555,6 +679,8 @@ dev-finish
 
 **Exit gate:** branch inteiro com PASS de revisor fresco, achados corrigidos/re-revisados ou explicitamente recusados com justificativa, suíte completa verde e fresca, todo requisito verificado com evidência, integração realizada e limpeza feita ou documentada. Só então o agente pode dizer que o trabalho terminou.
 
+<a id="pt-regras"></a>
+
 ### Regras invioláveis em todo o fluxo
 
 - Nenhum código de produção antes de um teste que falhou pelo motivo esperado.
@@ -569,11 +695,15 @@ dev-finish
 - Progresso e decisões de trabalhos multi-task são gravados em arquivo para sobreviver à compactação de contexto.
 - Se a ferramenta de subagente não estiver disponível, o agente para e pergunta ao usuário antes de fazer trabalho inline.
 
+<a id="pt-requisitos"></a>
+
 ### Requisitos
 
 - OpenCode V2, Claude Code ou Codex CLI/IDE com descoberta de `SKILL.md`.
 - Runtime com delegação de subagentes em contexto fresco; caso contrário, as skills param e perguntam de propósito em vez de degradar silenciosamente.
 - Fluxo com Git usando branches ou worktrees e uma suíte de testes.
+
+<a id="pt-instalacao"></a>
 
 ### Instalação
 
@@ -584,6 +714,8 @@ Clone o repositório:
 ```sh
 git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
 ```
+
+<a id="pt-install-opencode"></a>
 
 #### OpenCode
 
@@ -606,6 +738,8 @@ dev-plan
 dev-task
 ```
 
+<a id="pt-install-claude-code"></a>
+
 #### Claude Code — instalação manual
 
 O Claude Code carrega skills pessoais de `~/.claude/skills/<skill-name>/SKILL.md` e aceita pastas com symlink. Crie um symlink por skill:
@@ -623,6 +757,8 @@ done
   cp -r ~/dev-flow-skills/skills/dev-* ~/.claude/skills/
   ```
 - **Verificação:** rode `/skills` para ver as cinco skills. Invoque `/dev-flow`, `/dev-plan`, `/dev-task`, `/dev-debug` ou `/dev-finish`; o Claude Code também pode acioná-las implicitamente pelas descrições.
+
+<a id="pt-install-codex"></a>
 
 #### Codex — instalação manual
 
@@ -646,6 +782,8 @@ done
   [features]
   omit_skill_descriptions = false
   ```
+
+<a id="pt-install-agent"></a>
 
 #### Instalação assistida por agente (Claude Code e Codex)
 
@@ -685,6 +823,8 @@ Follow these steps:
 
 O agente não deve modificar os arquivos das skills. As atualizações continuam chegando via `git pull` em `~/dev-flow-skills`.
 
+<a id="pt-atualizacao"></a>
+
 #### Atualização
 
 ```sh
@@ -693,6 +833,8 @@ git pull
 ```
 
 O OpenCode recarrega arquivos locais de skill quando mudam; use `/reload` se a lista não atualizar na hora. Claude Code e Codex seguem o destino dos symlinks e detectam mudanças locais de skill automaticamente; reinicie ou recarregue se uma mudança não aparecer de imediato.
+
+<a id="pt-uso"></a>
 
 ### Uso
 
@@ -731,10 +873,13 @@ Pontos esperados de interação humana:
 4. Após a última task, autorizar o `dev-finish`.
 5. Confirmar escolhas de merge/PR/manter branch e qualquer ação de limpeza.
 
+<a id="pt-estrutura"></a>
+
 ### Estrutura do repositório
 
 ```text
 dev-flow-skills/
+├── LICENSE
 ├── README.md
 └── skills/
     ├── dev-debug/SKILL.md
@@ -743,6 +888,8 @@ dev-flow-skills/
     ├── dev-plan/SKILL.md
     └── dev-task/SKILL.md
 ```
+
+<a id="pt-tradeoffs"></a>
 
 ### Tradeoffs
 
@@ -754,10 +901,16 @@ Este fluxo é deliberadamente mais rígido e lento do que uma implementação em
 
 O ganho é revisão independente, contexto mais limpo no agente principal, menos declarações de "pronto" sem prova, commits menores e um ponto claro de decisão humana em cada fronteira de task.
 
+<a id="pt-contribuicao"></a>
+
 ### Contribuição
 
 Issues e pull requests são bem-vindos. Mantenha as mudanças focadas, preserve os gates duros e os checkpoints de autorização nas instruções das skills e use Conventional Commits nos commits.
 
+<a id="pt-licenca"></a>
+
 ### Licença
 
-Ainda não há licença adicionada a este repositório. Até uma licença ser escolhida, todos os direitos são reservados ao dono do repositório.
+Este repositório é liberado para o domínio público sob a [Unlicense](LICENSE). Você pode usar, copiar, modificar, distribuir e vender para qualquer finalidade, comercial ou não comercial, sem atribuição nem restrições.
+
+Veja [`LICENSE`](LICENSE) para o texto completo.
