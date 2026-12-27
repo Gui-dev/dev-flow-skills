@@ -1,38 +1,204 @@
 # dev-flow-skills
 
-Reusable [OpenCode](https://opencode.ai) skills for planning, implementing, reviewing, and finishing repository work with strict TDD, independent subagent review, fresh verification, and explicit human approval gates.
+![OpenCode](https://img.shields.io/badge/OpenCode-V2-111827)
+![Skills](https://img.shields.io/badge/skills-5-2563eb)
+![Commits](https://img.shields.io/badge/commits-Conventional%20Commits-f59e0b)
 
-## Skills
+Reusable [OpenCode](https://opencode.ai) skills for running repository work through a disciplined development workflow: planning, small vertical tasks, TDD, independent subagent review, fresh verification, explicit human approval gates, and a controlled finish.
 
-| Skill | Purpose |
+**Languages:** [English](#english) | [Português](#portugues)
+
+---
+
+<a id="english"></a>
+
+## English
+
+### Overview
+
+`dev-flow-skills` is a small set of five composable skills that turn an AI coding agent into a gated development pipeline. Instead of asking one agent to "implement the feature" in a single pass, the skills split the work into explicit phases and enforce hard rules at every boundary:
+
+- Understand the problem and write verifiable acceptance criteria before touching code.
+- Split the plan into small, dependency-ordered vertical task briefs.
+- Implement each task with strict TDD.
+- Delegate implementation and review to fresh-context subagents.
+- Require explicit user authorization before every task and stop after every task commit for human review.
+- Prove every claim with fresh commands and full output before saying something passes.
+- Finish with an independent whole-branch review, full test suite, requirements checklist, and cleanup.
+
+The skills are plain `SKILL.md` files with no scripts, runtime dependencies, or bundled secrets.
+
+### Design goals
+
+| Goal | How the skills achieve it |
 | --- | --- |
-| `dev-flow` | Entry point that chains every phase and enforces the hard gates. |
-| `dev-plan` | Clarify requirements, define acceptance criteria, split work into vertical task briefs, and isolate a branch or worktree. |
-| `dev-task` | After user authorization, run one task with a fresh implementer subagent, fresh spec and quality reviewers, a fix loop, fresh verification, and a commit. Stops and reports for review after every task. |
-| `dev-debug` | Reproduce failures, confirm root cause with falsifiable hypotheses, add a regression test, and return to the task loop. |
-| `dev-finish` | Dispatch a fresh whole-branch reviewer, run the full suite, verify requirements, integrate, and clean up. |
+| Avoid building the wrong thing | `dev-plan` requires explicit goals, non-goals, acceptance criteria, and user approval for non-trivial specs. |
+| Keep changes small and reviewable | `dev-plan` slices work into vertical task briefs; `dev-task` runs one task at a time. |
+| Prevent skipped tests | `dev-task` enforces RED before GREEN and rejects "I'll test later" rationalizations. |
+| Avoid self-review bias | Implementer, spec reviewer, and quality reviewer are separate fresh-context subagents. |
+| Keep the human in control | Every task starts only after explicit authorization; work stops after each task commit for review. |
+| Prevent false "done" claims | The main agent must run fresh verification commands and read their output before committing or reporting completion. |
+| Protect long-running work | Progress and decisions are recorded in files so they survive context compaction. |
 
-## Workflow
+### Workflow at a glance
 
 ```text
-dev-flow
-  -> dev-plan
-  -> [user authorizes Task 1]
-  -> dev-task (implement -> spec review -> quality review -> fix loop -> verify -> commit)
-  -> [user reviews and authorizes Task 2, ...]
-  -> dev-debug (only when something fails unexpectedly)
-  -> [user authorizes finish]
-  -> dev-finish
+@dev-flow
+  |
+  v
+dev-plan
+  - clarify problem, goals, non-goals, acceptance criteria
+  - design approach, files/interfaces, test seams, risks
+  - split into vertical task briefs
+  - create branch or worktree
+  - present plan + Task 1 brief; wait for authorization
+  |
+  v
+[user authorizes Task 1]
+  |
+  v
+dev-task (for the authorized task)
+  - fresh implementer subagent: RED -> GREEN -> refactor
+  - fresh spec reviewer: PASS/FAIL
+  - fresh quality reviewer (after spec PASS): findings
+  - fix loop with fresh fix subagent + re-review
+  - main agent runs fresh verification
+  - main agent commits
+  - stop and present review package
+  |
+  +--> [unexpected failure?] -> dev-debug -> back to dev-task
+  |
+  v
+[user reviews and authorizes next task, or finishing]
+  |
+  v
+repeat dev-task for Task 2..N
+  |
+  v
+dev-finish
+  - fresh whole-branch reviewer
+  - fix findings through dev-task loop
+  - main agent full suite + requirements checklist
+  - merge / PR / keep branch
+  - clean up worktree or temporary branch
 ```
 
-Each phase skill has an exit gate and hands off to the next skill in the chain. Every task requires explicit user authorization before implementation starts, and work stops after each task commit so the user can review the result before continuing.
+### The five skills
 
-## Requirements
+| Skill | Phase | Trigger | Primary output |
+| --- | --- | --- | --- |
+| `dev-flow` | Orchestrator | Start of a feature, bugfix, or multi-step change | Required phase chain, hard gates, and red flags |
+| `dev-plan` | Plan | First phase of the chain | Acceptance criteria, task briefs, branch/worktree |
+| `dev-task` | Execute | Once per authorized task | Reviewed, verified, committed task + review package |
+| `dev-debug` | Recover | Unexpected failure or active bugfix | Root cause, regression test, reviewed fix |
+| `dev-finish` | Close | After all tasks are complete and user authorizes finish | Whole-branch review, green suite, checklist, integration, cleanup |
 
-- OpenCode V2 or another runtime that supports the `skills` directory layout and subagent delegation.
-- Skills expect fresh-context subagents for implementation and review. If subagents are unavailable, the flow stops and asks the user before falling back to inline work.
+### Skill reference
 
-## Installation
+#### `dev-flow` — orchestrator
+
+`dev-flow` is the entry point and conductor. It does not implement code itself. It defines the required order of phases and the non-negotiable rules that apply throughout the workflow.
+
+**What it does:**
+
+- Declares the mandatory chain: `dev-plan` → `dev-task` (per task, with authorization) → `dev-debug` when needed → `dev-finish`.
+- Requires the agent to load the relevant phase skill before acting in that phase.
+- Makes fresh subagents mandatory for implementation and review; if the subagent tool is unavailable, the agent must stop and ask the user before falling back to inline work.
+- Enforces human authorization before starting each task, starting the next task, or beginning `dev-finish`.
+- Requires fresh command output before any "done", "passing", or "fixed" claim.
+- Keeps planning and progress in files for multi-task work.
+- Stops and asks before irreversible, security-sensitive, or shared-branch actions.
+
+**Typical use:** start a full feature or bugfix with `@dev-flow` so the agent loads the complete conductor and cannot silently skip a phase.
+
+#### `dev-plan` — requirements, spec, task split, and isolation
+
+`dev-plan` is always phase 1. Its job is to make the work small, explicit, and provable before any production code exists.
+
+**What it does:**
+
+1. **Understand** — states the problem, goals, non-goals, and acceptance criteria. Reads the relevant code first and asks when requirements are ambiguous.
+2. **Design the approach** — identifies exact files, interfaces, test seams, key decisions, and risks. Each step must have a checkable result.
+3. **Split into tasks** — creates small vertical slices ordered by dependency. Each task is a self-contained brief for a fresh implementer subagent and includes files/interfaces, tests, acceptance criteria, and commit scope. Horizontal layer splits are reserved for mechanical wide refactors.
+4. **Isolate** — creates a branch or worktree before the first implementation; never works directly on main.
+5. **Record** — keeps plan, progress, and rulings in a file for multi-task work.
+6. **Pause at the human gate** — presents the plan and Task 1 brief and waits for explicit authorization. It does not load `dev-task` or start coding until authorized.
+
+**Exit gate:** acceptance criteria explicit, every task has files/interfaces/tests/checkable result, branch or worktree exists, no production code written, and Task 1 authorization requested.
+
+#### `dev-task` — authorized task execution loop
+
+`dev-task` executes exactly one planned task after the user authorizes it. The main agent orchestrates; it does not implement task code itself.
+
+**Authorization gate (before every task):** presents the task number and goal, files/interfaces to touch, tests to add or change, acceptance criteria, and commit scope. It waits for explicit approval such as "authorize Task N" or "go". If scope changes or authorization is withheld, it updates the plan and stops.
+
+**Delegation loop (per authorized task):**
+
+1. **Implementer subagent (fresh context)** receives the task brief and must follow TDD: write one failing test, run it and observe the expected failure, write the minimum code to pass, run task tests and the full suite, and refactor only while green. It touches only the task scope, does not commit, and reports files changed, commands run, output, RED/GREEN evidence, and concerns.
+2. **Spec reviewer subagent (fresh context)** receives the task brief, acceptance criteria, and diff range. It reads the actual diff and tests — not the implementer's justification — and returns PASS or FAIL with missing, extra, or incorrect items.
+3. **Quality reviewer subagent (fresh context)** runs only after spec PASS. It reviews correctness, test quality, edge cases, maintainability, and security, returning findings as Critical / Important / Minor with `file:line`.
+4. **Fix loop** — any spec FAIL or Critical/Important finding blocks completion. A fresh fix subagent receives the exact findings and task brief, reproduces the issue with a test, fixes it, and runs task tests plus the full suite. The relevant reviewer re-reviews the fix diff. Declined findings are recorded with reasons for the user. Repeat until both reviewers pass.
+5. **Main-agent verification** — the main agent itself runs fresh tests, lint, and build commands, reads the full output, and checks the acceptance criteria and task diff. Subagent reports never count as verification.
+6. **Commit** — only after independent review passes and main-agent verification passes.
+7. **Stop and report** — presents a review package with commit hash, diff command/stat, changed files, fresh test/lint/build results, spec/quality verdicts, fixed/declined findings, risks, and open questions. It waits for authorization before starting the next task or moving to `dev-finish`.
+
+**Bug path:** on an unexpected failure, it loads `dev-debug` before any fix attempt. Debugging must stay within the authorized task's scope; if the root cause requires changes outside it, the agent stops for authorization.
+
+**Exit gate:** every authorized task has an implementer report, spec PASS, quality PASS, closed findings, main-agent fresh verification, a commit, and a presented review package. It never auto-starts the next task.
+
+#### `dev-debug` — root-cause debugging and regression proof
+
+`dev-debug` handles unexpected failures and bugfixes without guessing. The main agent orchestrates and a fresh fix subagent investigates.
+
+**What it does:**
+
+1. Dispatches a fresh fix subagent with the failure, relevant logs/output, and affected code context — without suggesting a fix or sharing a previous implementer's defense.
+2. Builds a tight failing loop that reliably reproduces the bug.
+3. Forms 3–5 falsifiable hypotheses and tests one variable at a time.
+4. Confirms the root cause before editing anything.
+5. Adds a regression test that fails because of the bug and observes that failure.
+6. Makes the minimum fix to pass, then runs the focused test and full suite.
+7. Returns to `dev-task` so fresh spec/quality reviewers inspect the fix diff and the main agent verifies and commits it.
+8. Applies a three-strike rule: after three failed fixes, stop and question the design or assumptions instead of making random changes.
+
+**Exit gate:** root cause recorded, regression test failed before and passes after, full suite green with fresh output, fix independently reviewed, and main agent has committed it.
+
+#### `dev-finish` — whole-branch review, verification, integration, and cleanup
+
+`dev-finish` runs only after all tasks are complete and the user explicitly authorizes finishing.
+
+**What it does:**
+
+1. **Whole-branch review** — dispatches a fresh reviewer with the spec, plan, acceptance criteria, and full branch diff (never the implementers' reports). The reviewer checks integration between tasks, missing or extra requirements, leftover debug code, test quality, and regressions, returning PASS or FAIL with Critical / Important / Minor findings and `file:line`.
+2. **Fix findings** — any FAIL or Critical/Important finding goes back through the `dev-task` fix loop: fresh fix subagent → fresh re-review → main-agent verification → commit.
+3. **Full suite** — the main agent runs the complete test suite plus configured lint and build fresh and reads the full output.
+4. **Requirements checklist** — verifies every acceptance criterion item-by-item with concrete evidence.
+5. **Integrate** — merges, opens a PR, or keeps the branch as appropriate. Asks before irreversible, shared-branch, or destructive actions.
+6. **Clean up** — removes the worktree or temporary branch only when safe and records final status and decisions.
+
+**Exit gate:** whole branch PASS from a fresh reviewer, findings fixed/re-reviewed or explicitly declined with reasons, fresh green full suite, every requirement verified with evidence, integration carried out, and cleanup done or documented. Only then may the agent say the work is done.
+
+### Non-negotiable rules across the workflow
+
+- No production code before a test that failed for the expected reason.
+- No "done", "passing", or "fixed" claim without a fresh command run and its output read.
+- No task finished while review findings are open.
+- No main-agent inline implementation unless subagents are unavailable and the user explicitly approves a fallback.
+- No reviewer in the same context as the implementer; the implementer's own report is not review evidence.
+- No task starts, next task starts, or finishing begins without explicit user authorization.
+- No skipping a phase because work seems small or the user is in a hurry; scale the content inside a phase, not the chain.
+- If the user asks to skip tests, review, or verification, the agent refuses and continues; manual checks do not replace evidence.
+- If the plan or spec contradicts reality, the agent decides, records the ruling, and continues — unless the action is irreversible, security-sensitive, or shared-branch, in which case it stops and asks.
+- Multi-task progress and rulings are persisted in a file so they survive context compaction.
+- If the subagent tool is unavailable, the agent stops and asks the user before doing inline work.
+
+### Requirements
+
+- OpenCode V2 (or a compatible runtime with `SKILL.md` discovery and the `skills` config array).
+- A runtime with fresh-context subagent delegation; otherwise the skills intentionally stop and ask rather than silently degrading.
+- Git repository workflows with branches or worktrees and a test suite.
+
+### Installation
 
 Clone the repository:
 
@@ -40,7 +206,7 @@ Clone the repository:
 git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
 ```
 
-Add the skills directory to `~/.config/opencode/opencode.json` (or `opencode.jsonc`):
+Add the `skills` directory to `~/.config/opencode/opencode.json` (or `opencode.jsonc`), merging with any existing settings:
 
 ```json
 {
@@ -49,22 +215,359 @@ Add the skills directory to `~/.config/opencode/opencode.json` (or `opencode.jso
 }
 ```
 
-You can also clone directly into a directory already tracked by OpenCode, such as `~/.config/opencode/skills`, but pointing the `skills` array at this repository keeps the skills separate from other local skills.
+Reload OpenCode or run `/reload`, then check `/skills`. The five skills should appear:
 
-Reload OpenCode or run `/reload`, then check `/skills`. The repository is designed to be the single source of truth for these skills.
+```text
+dev-debug
+dev-finish
+dev-flow
+dev-plan
+dev-task
+```
 
-## Usage
-
-- Start a feature or bugfix with `@dev-flow` and let it chain through the phases.
-- Or invoke a phase explicitly with `@dev-plan`, `@dev-task`, `@dev-debug`, or `@dev-finish`.
-- Review the plan and task brief before authorizing Task 1.
-- After each task, review the reported commit, diff, test evidence, and review verdicts before authorizing the next task.
-
-## Updating
+To update later:
 
 ```sh
 cd ~/dev-flow-skills
 git pull
 ```
 
-OpenCode reloads local skill files on change; run `/reload` if the list does not refresh immediately.
+OpenCode reloads local skill files on change; use `/reload` if the list does not refresh immediately.
+
+### Usage
+
+Start a full workflow with the orchestrator:
+
+```text
+@dev-flow
+```
+
+Or invoke a specific phase explicitly:
+
+```text
+@dev-plan    # clarify, spec, task split, branch/worktree
+@dev-task    # execute one authorized task
+@dev-debug   # investigate and fix an unexpected failure
+@dev-finish  # review, verify, integrate, and clean up
+```
+
+Expected human interaction points:
+
+1. Approve the spec/plan for non-trivial work.
+2. Authorize Task 1 explicitly after reviewing its brief.
+3. After each task commit, review the reported commit, diff, tests, and reviewer verdicts before authorizing the next task.
+4. After the final task, authorize `dev-finish`.
+5. Confirm merge/PR/keep choices and any cleanup actions.
+
+### Repository layout
+
+```text
+dev-flow-skills/
+├── README.md
+└── skills/
+    ├── dev-debug/SKILL.md
+    ├── dev-finish/SKILL.md
+    ├── dev-flow/SKILL.md
+    ├── dev-plan/SKILL.md
+    └── dev-task/SKILL.md
+```
+
+### Tradeoffs
+
+This workflow is deliberately stricter and slower than a single-pass implementation:
+
+- More subagent calls per task (implementer, spec reviewer, quality reviewer, fix agents) and a dedicated whole-branch reviewer.
+- Explicit pauses for human authorization and review after every task.
+- More up-front planning before any code is written.
+
+The payoff is independent review, cleaner main-agent context, fewer unverified "done" claims, smaller commits, and a clear human decision point at every task boundary.
+
+### Contributing
+
+Issues and pull requests are welcome. Keep changes focused, preserve the hard gates and authorization checkpoints in the skill instructions, and use Conventional Commits for commits.
+
+### License
+
+No license has been added to this repository yet. Until a license is chosen, all rights are reserved by the repository owner.
+
+---
+
+<a id="portugues"></a>
+
+## Português
+
+### Visão geral
+
+`dev-flow-skills` é um conjunto de cinco skills componíveis que transformam um agente de código de IA em um pipeline de desenvolvimento com gates. Em vez de pedir para um único agente "implementar a feature" de uma vez, as skills dividem o trabalho em fases explícitas e impõem regras duras em cada fronteira:
+
+- Entender o problema e escrever critérios de aceite verificáveis antes de tocar no código.
+- Dividir o plano em tasks verticais pequenas, ordenadas por dependência.
+- Implementar cada task com TDD estrito.
+- Delegar implementação e revisão para subagentes em contexto fresco.
+- Exigir autorização explícita do usuário antes de cada task e parar após o commit de cada task para revisão humana.
+- Provar cada afirmação com comandos frescos e leitura da saída completa antes de dizer que algo passou.
+- Finalizar com uma revisão independente do branch inteiro, suíte completa, checklist de requisitos e limpeza.
+
+As skills são arquivos `SKILL.md` puros, sem scripts, dependências de runtime ou segredos embutidos.
+
+### Objetivos de design
+
+| Objetivo | Como as skills fazem isso |
+| --- | --- |
+| Evitar construir a coisa errada | O `dev-plan` exige objetivos, não-objetivos, critérios de aceite e aprovação do usuário para specs não triviais. |
+| Manter mudanças pequenas e revisáveis | O `dev-plan` transforma o trabalho em briefs verticais; o `dev-task` executa uma task por vez. |
+| Impedir pulo de testes | O `dev-task` exige RED antes de GREEN e rejeita racionalizações como "testo depois". |
+| Evitar viés de auto-revisão | Implementador, revisor de spec e revisor de qualidade são subagentes separados em contexto fresco. |
+| Manter o humano no controle | Cada task só começa após autorização explícita; o trabalho para após o commit de cada task para revisão. |
+| Impedir falsas declarações de "pronto" | O agente principal precisa rodar comandos de verificação frescos e ler a saída antes de commitar ou reportar conclusão. |
+| Proteger trabalho longo | Progresso e decisões são gravados em arquivos para sobreviver à compactação de contexto. |
+
+### Fluxo em uma visão geral
+
+```text
+@dev-flow
+  |
+  v
+dev-plan
+  - esclarece problema, objetivos, não-objetivos e critérios de aceite
+  - desenha abordagem, arquivos/interfaces, pontos de teste e riscos
+  - divide em briefs de tasks verticais
+  - cria branch ou worktree
+  - apresenta o plano + brief da Task 1; espera autorização
+  |
+  v
+[usuário autoriza a Task 1]
+  |
+  v
+dev-task (para a task autorizada)
+  - implementer subagent fresco: RED -> GREEN -> refactor
+  - spec reviewer fresco: PASS/FAIL
+  - quality reviewer fresco (após PASS de spec): achados
+  - fix loop com fix subagent fresco + re-review
+  - agente principal roda verificação fresca
+  - agente principal commita
+  - para e apresenta o pacote de revisão
+  |
+  +--> [falha inesperada?] -> dev-debug -> volta ao dev-task
+  |
+  v
+[usuário revisa e autoriza a próxima task, ou o finish]
+  |
+  v
+repete dev-task para Task 2..N
+  |
+  v
+dev-finish
+  - whole-branch reviewer fresco
+  - corrige achados pelo loop do dev-task
+  - agente principal roda suíte completa + checklist de requisitos
+  - merge / PR / manter branch
+  - limpa worktree ou branch temporária
+```
+
+### As cinco skills
+
+| Skill | Fase | Gatilho | Saída principal |
+| --- | --- | --- | --- |
+| `dev-flow` | Orquestrador | Início de feature, bugfix ou mudança multi-etapa | Cadeia obrigatória de fases, gates duros e red flags |
+| `dev-plan` | Planejamento | Primeira fase da cadeia | Critérios de aceite, briefs de tasks, branch/worktree |
+| `dev-task` | Execução | Uma vez por task autorizada | Task revisada, verificada e commitada + pacote de revisão |
+| `dev-debug` | Recuperação | Falha inesperada ou correção de bug | Causa raiz, teste de regressão e correção revisada |
+| `dev-finish` | Encerramento | Após todas as tasks e com autorização para finalizar | Revisão do branch inteiro, suíte verde, checklist, integração e limpeza |
+
+### Referência das skills
+
+#### `dev-flow` — orquestrador
+
+`dev-flow` é o ponto de entrada e o maestro. Ele não implementa código sozinho. Define a ordem obrigatória das fases e as regras invioláveis que valem durante todo o fluxo.
+
+**O que faz:**
+
+- Declara a cadeia obrigatória: `dev-plan` → `dev-task` (por task, com autorização) → `dev-debug` quando necessário → `dev-finish`.
+- Exige que o agente carregue a skill da fase antes de agir naquela fase.
+- Torna subagentes frescos obrigatórios para implementação e revisão; se a ferramenta de subagente não estiver disponível, o agente deve parar e perguntar ao usuário antes de cair para trabalho inline.
+- Impõe autorização humana antes de iniciar cada task, iniciar a próxima task ou começar o `dev-finish`.
+- Exige saída fresca de comando antes de qualquer afirmação de "pronto", "passando" ou "corrigido".
+- Mantém plano e progresso em arquivos para trabalhos com várias tasks.
+- Para e pergunta antes de ações irreversíveis, sensíveis a segurança ou em branches compartilhadas.
+
+**Uso típico:** começar uma feature ou bugfix completo com `@dev-flow`, para carregar o maestro completo e não deixar o agente pular uma fase silenciosamente.
+
+#### `dev-plan` — requisitos, spec, divisão em tasks e isolamento
+
+`dev-plan` é sempre a fase 1. O trabalho dele é deixar o trabalho pequeno, explícito e comprovável antes de existir qualquer código de produção.
+
+**O que faz:**
+
+1. **Entender** — declara problema, objetivos, não-objetivos e critérios de aceite. Lê o código relevante primeiro e pergunta quando os requisitos estiverem ambíguos.
+2. **Desenhar a abordagem** — identifica arquivos exatos, interfaces, pontos de teste, decisões principais e riscos. Cada passo precisa ter um resultado verificável.
+3. **Dividir em tasks** — cria fatias verticais pequenas ordenadas por dependência. Cada task é um brief autocontido para um implementer subagent fresco e inclui arquivos/interfaces, testes, critérios de aceite e escopo do commit. Divisões horizontais por camada ficam reservadas para refactors mecânicos amplos.
+4. **Isolar** — cria branch ou worktree antes da primeira implementação; nunca trabalha direto na main.
+5. **Registrar** — mantém plano, progresso e decisões em um arquivo para trabalhos multi-task.
+6. **Parar no gate humano** — apresenta o plano e o brief da Task 1 e espera autorização explícita. Não carrega o `dev-task` nem começa a codar até ser autorizado.
+
+**Exit gate:** critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
+
+#### `dev-task` — loop de execução de task autorizada
+
+`dev-task` executa exatamente uma task planejada depois que o usuário a autoriza. O agente principal orquestra; ele não implementa o código da task sozinho.
+
+**Gate de autorização (antes de cada task):** apresenta número e objetivo da task, arquivos/interfaces que serão tocados, testes que serão adicionados ou alterados, critérios de aceite e escopo do commit. Espera aprovação explícita como "autorizo a Task N" ou "pode ir". Se o escopo mudar ou a autorização não vier, atualiza o plano e para.
+
+**Loop de delegação (por task autorizada):**
+
+1. **Implementer subagent (contexto fresco)** recebe o brief da task e precisa seguir TDD: escrever um teste que falha, rodar e observar a falha esperada, escrever o mínimo para passar, rodar os testes da task e a suíte completa, e refatorar só enquanto estiver verde. Toca apenas o escopo da task, não commita e reporta arquivos alterados, comandos executados, saída, evidência RED/GREEN e preocupações.
+2. **Spec reviewer subagent (contexto fresco)** recebe o brief da task, critérios de aceite e intervalo do diff. Lê o diff e os testes de verdade — não a justificativa do implementador — e retorna PASS ou FAIL com itens faltantes, extras ou incorretos.
+3. **Quality reviewer subagent (contexto fresco)** roda só depois de PASS na spec. Revisa correção, qualidade dos testes, casos de borda, manutenibilidade e segurança, retornando achados como Critical / Important / Minor com `file:line`.
+4. **Fix loop** — qualquer FAIL de spec ou achado Critical/Important bloqueia a conclusão. Um fix subagent fresco recebe os achados exatos e o brief da task, reproduz o problema com um teste, corrige e roda os testes da task mais a suíte completa. O revisor relevante re-revisa o diff da correção. Achados recusados são registrados com a justificativa para o usuário. Repete até os dois revisores aprovarem.
+5. **Verificação do agente principal** — o próprio agente principal roda comandos frescos de teste, lint e build, lê a saída completa e confere os critérios de aceite e o diff da task. Relatórios de subagente nunca contam como verificação.
+6. **Commit** — só depois de a revisão independente passar e a verificação do agente principal passar.
+7. **Parar e reportar** — apresenta um pacote de revisão com hash do commit, comando/estatística do diff, arquivos alterados, resultados frescos de teste/lint/build, vereditos de spec/qualidade, achados corrigidos/recusados, riscos e perguntas abertas. Espera autorização antes de iniciar a próxima task ou passar para o `dev-finish`.
+
+**Caminho de bug:** em falha inesperada, carrega o `dev-debug` antes de qualquer tentativa de correção. O debug precisa ficar dentro do escopo da task autorizada; se a causa raiz exigir mudanças fora dele, o agente para e pede autorização.
+
+**Exit gate:** toda task autorizada tem relatório do implementador, PASS de spec, PASS de qualidade, achados encerrados, verificação fresca do agente principal, commit e pacote de revisão apresentado. Nunca começa a próxima task automaticamente.
+
+#### `dev-debug` — debug por causa raiz e prova de regressão
+
+`dev-debug` trata falhas inesperadas e correções de bug sem chutar. O agente principal orquestra e um fix subagent fresco investiga.
+
+**O que faz:**
+
+1. Despacha um fix subagent fresco com a falha, logs/saída relevantes e contexto do código afetado — sem sugerir a correção nem compartilhar a defesa de um implementador anterior.
+2. Monta um loop de falha enxuto que reproduz o bug de forma confiável.
+3. Formula 3–5 hipóteses falsificáveis e testa uma variável por vez.
+4. Confirma a causa raiz antes de editar qualquer coisa.
+5. Adiciona um teste de regressão que falha por causa do bug e observa essa falha.
+6. Faz a correção mínima para passar e então roda o teste focado e a suíte completa.
+7. Volta ao `dev-task` para que spec/quality reviewers frescos inspecionem o diff da correção e o agente principal verifique e commite.
+8. Aplica a regra das três tentativas: após três correções falhas, para e questiona o design ou as premissas em vez de fazer mudanças aleatórias.
+
+**Exit gate:** causa raiz registrada, teste de regressão falhou antes e passa depois, suíte completa verde com saída fresca, correção revisada de forma independente e commitada pelo agente principal.
+
+#### `dev-finish` — revisão do branch inteiro, verificação, integração e limpeza
+
+`dev-finish` roda só depois que todas as tasks estão completas e o usuário autoriza explicitamente finalizar.
+
+**O que faz:**
+
+1. **Revisão do branch inteiro** — despacha um revisor fresco com a spec, o plano, os critérios de aceite e o diff completo do branch (nunca os relatórios dos implementadores). O revisor checa integração entre tasks, requisitos faltantes ou extras, código de debug esquecido, qualidade dos testes e regressões, retornando PASS ou FAIL com achados Critical / Important / Minor e `file:line`.
+2. **Corrigir achados** — qualquer FAIL ou achado Critical/Important volta pelo loop de correção do `dev-task`: fix subagent fresco → re-review fresco → verificação do agente principal → commit.
+3. **Suíte completa** — o agente principal roda a suíte completa de testes mais lint e build configurados, de forma fresca, e lê a saída completa.
+4. **Checklist de requisitos** — verifica cada critério de aceite item por item com evidência concreta.
+5. **Integrar** — faz merge, abre PR ou mantém a branch conforme apropriado. Pergunta antes de ações irreversíveis, em branch compartilhada ou destrutivas.
+6. **Limpar** — remove worktree ou branch temporária só quando for seguro e registra o status e as decisões finais.
+
+**Exit gate:** branch inteiro com PASS de revisor fresco, achados corrigidos/re-revisados ou explicitamente recusados com justificativa, suíte completa verde e fresca, todo requisito verificado com evidência, integração realizada e limpeza feita ou documentada. Só então o agente pode dizer que o trabalho terminou.
+
+### Regras invioláveis em todo o fluxo
+
+- Nenhum código de produção antes de um teste que falhou pelo motivo esperado.
+- Nenhuma afirmação de "pronto", "passando" ou "corrigido" sem rodar um comando fresco e ler sua saída.
+- Nenhuma task concluída enquanto houver achado de revisão aberto.
+- Nenhuma implementação inline pelo agente principal, a menos que subagentes estejam indisponíveis e o usuário aprove explicitamente o fallback.
+- Nenhum revisor no mesmo contexto do implementador; o relatório do próprio implementador não é evidência de revisão.
+- Nenhuma task começa, nenhuma próxima task começa e o finish não começa sem autorização explícita do usuário.
+- Nenhuma fase é pulada porque o trabalho parece pequeno ou o usuário está com pressa; reduza o conteúdo dentro da fase, não a cadeia.
+- Se o usuário pedir para pular testes, revisão ou verificação, o agente recusa e continua; checagens manuais não substituem evidência.
+- Se o plano ou a spec contradizem a realidade, o agente decide, registra a decisão e continua — exceto se a ação for irreversível, sensível a segurança ou em branch compartilhada, quando para e pergunta.
+- Progresso e decisões de trabalhos multi-task são gravados em arquivo para sobreviver à compactação de contexto.
+- Se a ferramenta de subagente não estiver disponível, o agente para e pergunta ao usuário antes de fazer trabalho inline.
+
+### Requisitos
+
+- OpenCode V2 (ou runtime compatível com descoberta de `SKILL.md` e o array `skills` na configuração).
+- Runtime com delegação de subagentes em contexto fresco; caso contrário, as skills param e perguntam de propósito em vez de degradar silenciosamente.
+- Fluxo com Git usando branches ou worktrees e uma suíte de testes.
+
+### Instalação
+
+Clone o repositório:
+
+```sh
+git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
+```
+
+Adicione o diretório `skills` em `~/.config/opencode/opencode.json` (ou `opencode.jsonc`), mesclando com a configuração existente:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": ["~/dev-flow-skills/skills"]
+}
+```
+
+Recarregue o OpenCode ou rode `/reload`, depois confira `/skills`. As cinco skills devem aparecer:
+
+```text
+dev-debug
+dev-finish
+dev-flow
+dev-plan
+dev-task
+```
+
+Para atualizar depois:
+
+```sh
+cd ~/dev-flow-skills
+git pull
+```
+
+O OpenCode recarrega arquivos locais de skill quando mudam; use `/reload` se a lista não atualizar na hora.
+
+### Uso
+
+Comece um fluxo completo com o orquestrador:
+
+```text
+@dev-flow
+```
+
+Ou invoque uma fase específica explicitamente:
+
+```text
+@dev-plan    # esclarecer, spec, divisão em tasks, branch/worktree
+@dev-task    # executar uma task autorizada
+@dev-debug   # investigar e corrigir uma falha inesperada
+@dev-finish  # revisar, verificar, integrar e limpar
+```
+
+Pontos esperados de interação humana:
+
+1. Aprovar a spec/plano em trabalhos não triviais.
+2. Autorizar explicitamente a Task 1 após revisar o brief.
+3. Após cada commit de task, revisar commit, diff, testes e vereditos dos revisores antes de autorizar a próxima task.
+4. Após a última task, autorizar o `dev-finish`.
+5. Confirmar escolhas de merge/PR/manter branch e qualquer ação de limpeza.
+
+### Estrutura do repositório
+
+```text
+dev-flow-skills/
+├── README.md
+└── skills/
+    ├── dev-debug/SKILL.md
+    ├── dev-finish/SKILL.md
+    ├── dev-flow/SKILL.md
+    ├── dev-plan/SKILL.md
+    └── dev-task/SKILL.md
+```
+
+### Tradeoffs
+
+Este fluxo é deliberadamente mais rígido e lento do que uma implementação em uma única passada:
+
+- Mais chamadas de subagente por task (implementador, revisor de spec, revisor de qualidade, agentes de correção) e um revisor dedicado ao branch inteiro.
+- Pausas explícitas para autorização humana e revisão após cada task.
+- Mais planejamento inicial antes de qualquer código ser escrito.
+
+O ganho é revisão independente, contexto mais limpo no agente principal, menos declarações de "pronto" sem prova, commits menores e um ponto claro de decisão humana em cada fronteira de task.
+
+### Contribuição
+
+Issues e pull requests são bem-vindos. Mantenha as mudanças focadas, preserve os gates duros e os checkpoints de autorização nas instruções das skills e use Conventional Commits nos commits.
+
+### Licença
+
+Ainda não há licença adicionada a este repositório. Até uma licença ser escolhida, todos os direitos são reservados ao dono do repositório.
