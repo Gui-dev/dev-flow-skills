@@ -194,17 +194,21 @@ dev-finish
 
 ### Requirements
 
-- OpenCode V2 (or a compatible runtime with `SKILL.md` discovery and the `skills` config array).
+- OpenCode V2, Claude Code, or Codex CLI/IDE with `SKILL.md` discovery.
 - A runtime with fresh-context subagent delegation; otherwise the skills intentionally stop and ask rather than silently degrading.
 - Git repository workflows with branches or worktrees and a test suite.
 
 ### Installation
+
+The skills are plain `SKILL.md` files, and the same clone can serve OpenCode, Claude Code, and Codex on the same machine. All examples below assume the repository is cloned at `~/dev-flow-skills`.
 
 Clone the repository:
 
 ```sh
 git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
 ```
+
+#### OpenCode
 
 Add the `skills` directory to `~/.config/opencode/opencode.json` (or `opencode.jsonc`), merging with any existing settings:
 
@@ -225,21 +229,110 @@ dev-plan
 dev-task
 ```
 
-To update later:
+#### Claude Code — manual installation
+
+Claude Code loads personal skills from `~/.claude/skills/<skill-name>/SKILL.md` and supports symlinked skill folders. Create one symlink per skill:
+
+```sh
+mkdir -p ~/.claude/skills
+for skill in dev-flow dev-plan dev-task dev-debug dev-finish; do
+  ln -sfn ~/dev-flow-skills/skills/$skill ~/.claude/skills/$skill
+done
+```
+
+- **Project-scoped alternative:** put the same skill folders under `.claude/skills/` in the project root and commit them if the team should share them.
+- **Copy fallback:** if symlinks are not available on the system, copy the folders instead. Re-copy after updates.
+  ```sh
+  cp -r ~/dev-flow-skills/skills/dev-* ~/.claude/skills/
+  ```
+- **Verify:** run `/skills` to see the five skills. Invoke `/dev-flow`, `/dev-plan`, `/dev-task`, `/dev-debug`, or `/dev-finish`; Claude Code can also trigger them implicitly from their descriptions.
+
+#### Codex — manual installation
+
+Codex loads user skills from `~/.agents/skills/<skill-name>/SKILL.md` and supports symlinked skill folders. Create one symlink per skill:
+
+```sh
+mkdir -p ~/.agents/skills
+for skill in dev-flow dev-plan dev-task dev-debug dev-finish; do
+  ln -sfn ~/dev-flow-skills/skills/$skill ~/.agents/skills/$skill
+done
+```
+
+- **Project-scoped alternative:** place the skill folders under `.agents/skills/` in the repository or a parent directory up to the repository root.
+- **Copy fallback:** if symlinks are not available on the system, copy the folders instead. Re-copy after updates.
+  ```sh
+  cp -r ~/dev-flow-skills/skills/dev-* ~/.agents/skills/
+  ```
+- **Verify:** run `/skills` or invoke `$dev-flow`, `$dev-plan`, `$dev-task`, `$dev-debug`, or `$dev-finish`. Recent Codex CLI versions omit skill descriptions from the model's initial skill list by default, so explicit `$dev-flow` invocation is the most reliable option.
+- **Optional implicit triggering:** to include descriptions in the initial list, add the following to `~/.codex/config.toml` and restart Codex:
+  ```toml
+  [features]
+  omit_skill_descriptions = false
+  ```
+
+#### Agent-assisted installation (Claude Code and Codex)
+
+Instead of running the commands manually, paste the prompt below into Claude Code or Codex. The agent installs the skills for its own runtime, safely handles existing entries, verifies the result, and reports what it did.
+
+```text
+Install the Agent Skills from https://github.com/Gui-dev/dev-flow-skills into my current agent environment.
+
+Target directory:
+- If you are Claude Code, use ~/.claude/skills/
+- If you are Codex, use ~/.agents/skills/
+- If you cannot determine which runtime you are, ask me before changing any files.
+
+Follow these steps:
+1. Ensure the repository exists at ~/dev-flow-skills.
+   - If missing, clone https://github.com/Gui-dev/dev-flow-skills.git into ~/dev-flow-skills.
+   - If it already exists and is a clean git checkout of that repo, run git pull --ff-only.
+   - If the working tree is dirty or the pull fails, stop and report instead of overwriting anything.
+2. Create the target skills directory if it does not exist.
+3. For each skill directory: dev-flow, dev-plan, dev-task, dev-debug, dev-finish:
+   - Create a symlink in the target directory pointing to ~/dev-flow-skills/skills/<skill-name>.
+   - If the target entry already exists:
+     * Keep it if it is already the correct symlink.
+     * Replace it if it is a different symlink.
+     * If it is a real directory or file, back it up as <skill-name>.bak.<timestamp> instead of deleting it.
+   - If symlinks are not supported on this system, copy the skill directory instead and tell me updates will require re-copying after git pull.
+4. Do not edit any SKILL.md files and do not touch unrelated skills.
+5. Verify that all five <target>/<skill-name>/SKILL.md files exist and are readable.
+6. Report:
+   - repository commit hash
+   - target directory
+   - whether you used symlinks or copies
+   - how to invoke the skills in this runtime:
+     Claude Code: /skills and /dev-flow
+     Codex: /skills and $dev-flow
+```
+
+The agent should not modify the skill files themselves. Updates continue to arrive through `git pull` in `~/dev-flow-skills`.
+
+#### Updating
 
 ```sh
 cd ~/dev-flow-skills
 git pull
 ```
 
-OpenCode reloads local skill files on change; use `/reload` if the list does not refresh immediately.
+OpenCode reloads local skill files on change; use `/reload` if the list does not refresh immediately. Claude Code and Codex follow symlink targets and detect local skill changes automatically; restart or reload if a change does not appear right away.
 
 ### Usage
+
+Invocation syntax varies by runtime:
+
+| Runtime | Skill menu | Start full workflow | Phase examples |
+| --- | --- | --- | --- |
+| OpenCode | `/skills` | `@dev-flow` | `@dev-plan`, `@dev-task`, `@dev-debug`, `@dev-finish` |
+| Claude Code | `/skills` | `/dev-flow` | `/dev-plan`, `/dev-task`, `/dev-debug`, `/dev-finish` |
+| Codex | `/skills` or `$` picker | `$dev-flow` | `$dev-plan`, `$dev-task`, `$dev-debug`, `$dev-finish` |
 
 Start a full workflow with the orchestrator:
 
 ```text
-@dev-flow
+@dev-flow          # OpenCode
+/dev-flow          # Claude Code
+$dev-flow          # Codex
 ```
 
 Or invoke a specific phase explicitly:
@@ -250,6 +343,8 @@ Or invoke a specific phase explicitly:
 @dev-debug   # investigate and fix an unexpected failure
 @dev-finish  # review, verify, integrate, and clean up
 ```
+
+On Claude Code and Codex, replace the `@` prefix with `/` or `$` respectively.
 
 Expected human interaction points:
 
@@ -476,17 +571,21 @@ dev-finish
 
 ### Requisitos
 
-- OpenCode V2 (ou runtime compatível com descoberta de `SKILL.md` e o array `skills` na configuração).
+- OpenCode V2, Claude Code ou Codex CLI/IDE com descoberta de `SKILL.md`.
 - Runtime com delegação de subagentes em contexto fresco; caso contrário, as skills param e perguntam de propósito em vez de degradar silenciosamente.
 - Fluxo com Git usando branches ou worktrees e uma suíte de testes.
 
 ### Instalação
+
+As skills são arquivos `SKILL.md` puros, e o mesmo clone pode servir OpenCode, Claude Code e Codex na mesma máquina. Todos os exemplos abaixo assumem o repositório clonado em `~/dev-flow-skills`.
 
 Clone o repositório:
 
 ```sh
 git clone https://github.com/Gui-dev/dev-flow-skills.git ~/dev-flow-skills
 ```
+
+#### OpenCode
 
 Adicione o diretório `skills` em `~/.config/opencode/opencode.json` (ou `opencode.jsonc`), mesclando com a configuração existente:
 
@@ -507,21 +606,110 @@ dev-plan
 dev-task
 ```
 
-Para atualizar depois:
+#### Claude Code — instalação manual
+
+O Claude Code carrega skills pessoais de `~/.claude/skills/<skill-name>/SKILL.md` e aceita pastas com symlink. Crie um symlink por skill:
+
+```sh
+mkdir -p ~/.claude/skills
+for skill in dev-flow dev-plan dev-task dev-debug dev-finish; do
+  ln -sfn ~/dev-flow-skills/skills/$skill ~/.claude/skills/$skill
+done
+```
+
+- **Alternativa por projeto:** coloque as mesmas pastas em `.claude/skills/` na raiz do projeto e commite se a equipe deve compartilhar.
+- **Fallback com cópia:** se symlinks não estiverem disponíveis no sistema, copie as pastas. É preciso copiar de novo após atualizações.
+  ```sh
+  cp -r ~/dev-flow-skills/skills/dev-* ~/.claude/skills/
+  ```
+- **Verificação:** rode `/skills` para ver as cinco skills. Invoque `/dev-flow`, `/dev-plan`, `/dev-task`, `/dev-debug` ou `/dev-finish`; o Claude Code também pode acioná-las implicitamente pelas descrições.
+
+#### Codex — instalação manual
+
+O Codex carrega skills de usuário de `~/.agents/skills/<skill-name>/SKILL.md` e aceita pastas com symlink. Crie um symlink por skill:
+
+```sh
+mkdir -p ~/.agents/skills
+for skill in dev-flow dev-plan dev-task dev-debug dev-finish; do
+  ln -sfn ~/dev-flow-skills/skills/$skill ~/.agents/skills/$skill
+done
+```
+
+- **Alternativa por projeto:** coloque as pastas em `.agents/skills/` no repositório ou em um diretório pai até a raiz do repositório.
+- **Fallback com cópia:** se symlinks não estiverem disponíveis no sistema, copie as pastas. É preciso copiar de novo após atualizações.
+  ```sh
+  cp -r ~/dev-flow-skills/skills/dev-* ~/.agents/skills/
+  ```
+- **Verificação:** rode `/skills` ou invoque `$dev-flow`, `$dev-plan`, `$dev-task`, `$dev-debug` ou `$dev-finish`. Versões recentes do Codex CLI omitem descrições de skills da lista inicial por padrão, então invocar `$dev-flow` explicitamente é o mais confiável.
+- **Acionamento implícito opcional:** para incluir descrições na lista inicial, adicione o seguinte em `~/.codex/config.toml` e reinicie o Codex:
+  ```toml
+  [features]
+  omit_skill_descriptions = false
+  ```
+
+#### Instalação assistida por agente (Claude Code e Codex)
+
+Em vez de rodar os comandos manualmente, cole o prompt abaixo no Claude Code ou no Codex. O agente instala as skills para o próprio runtime, trata entradas existentes com segurança, verifica o resultado e reporta o que fez.
+
+```text
+Install the Agent Skills from https://github.com/Gui-dev/dev-flow-skills into my current agent environment.
+
+Target directory:
+- If you are Claude Code, use ~/.claude/skills/
+- If you are Codex, use ~/.agents/skills/
+- If you cannot determine which runtime you are, ask me before changing any files.
+
+Follow these steps:
+1. Ensure the repository exists at ~/dev-flow-skills.
+   - If missing, clone https://github.com/Gui-dev/dev-flow-skills.git into ~/dev-flow-skills.
+   - If it already exists and is a clean git checkout of that repo, run git pull --ff-only.
+   - If the working tree is dirty or the pull fails, stop and report instead of overwriting anything.
+2. Create the target skills directory if it does not exist.
+3. For each skill directory: dev-flow, dev-plan, dev-task, dev-debug, dev-finish:
+   - Create a symlink in the target directory pointing to ~/dev-flow-skills/skills/<skill-name>.
+   - If the target entry already exists:
+     * Keep it if it is already the correct symlink.
+     * Replace it if it is a different symlink.
+     * If it is a real directory or file, back it up as <skill-name>.bak.<timestamp> instead of deleting it.
+   - If symlinks are not supported on this system, copy the skill directory instead and tell me updates will require re-copying after git pull.
+4. Do not edit any SKILL.md files and do not touch unrelated skills.
+5. Verify that all five <target>/<skill-name>/SKILL.md files exist and are readable.
+6. Report:
+   - repository commit hash
+   - target directory
+   - whether you used symlinks or copies
+   - how to invoke the skills in this runtime:
+     Claude Code: /skills and /dev-flow
+     Codex: /skills and $dev-flow
+```
+
+O agente não deve modificar os arquivos das skills. As atualizações continuam chegando via `git pull` em `~/dev-flow-skills`.
+
+#### Atualização
 
 ```sh
 cd ~/dev-flow-skills
 git pull
 ```
 
-O OpenCode recarrega arquivos locais de skill quando mudam; use `/reload` se a lista não atualizar na hora.
+O OpenCode recarrega arquivos locais de skill quando mudam; use `/reload` se a lista não atualizar na hora. Claude Code e Codex seguem o destino dos symlinks e detectam mudanças locais de skill automaticamente; reinicie ou recarregue se uma mudança não aparecer de imediato.
 
 ### Uso
+
+A sintaxe de invocação varia conforme o runtime:
+
+| Runtime | Menu de skills | Iniciar fluxo completo | Exemplos de fase |
+| --- | --- | --- | --- |
+| OpenCode | `/skills` | `@dev-flow` | `@dev-plan`, `@dev-task`, `@dev-debug`, `@dev-finish` |
+| Claude Code | `/skills` | `/dev-flow` | `/dev-plan`, `/dev-task`, `/dev-debug`, `/dev-finish` |
+| Codex | `/skills` ou seletor `$` | `$dev-flow` | `$dev-plan`, `$dev-task`, `$dev-debug`, `$dev-finish` |
 
 Comece um fluxo completo com o orquestrador:
 
 ```text
-@dev-flow
+@dev-flow          # OpenCode
+/dev-flow          # Claude Code
+$dev-flow          # Codex
 ```
 
 Ou invoque uma fase específica explicitamente:
@@ -532,6 +720,8 @@ Ou invoque uma fase específica explicitamente:
 @dev-debug   # investigar e corrigir uma falha inesperada
 @dev-finish  # revisar, verificar, integrar e limpar
 ```
+
+No Claude Code e no Codex, troque o prefixo `@` por `/` ou `$`, respectivamente.
 
 Pontos esperados de interação humana:
 
