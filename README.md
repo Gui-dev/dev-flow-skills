@@ -194,10 +194,24 @@ dev-finish
 3. **Write the short spec** — for non-trivial work, writes a concise spec/design covering confirmed stack/data/security/delivery decisions, acceptance criteria, non-goals, and risks, and gets user approval before coding.
 4. **Split into tasks** — creates small vertical slices ordered by dependency. Each task is a self-contained brief for a fresh implementer subagent and includes files/interfaces, tests, acceptance criteria, and commit scope. Horizontal layer splits are reserved for mechanical wide refactors.
 5. **Isolate** — creates a branch or worktree before the first implementation; never works directly on main.
-6. **Record** — keeps interview answers, plan, progress, and rulings in a file for multi-task work.
+6. **Record** — keeps interview answers, the decision log, plan, progress, and rulings in a file for multi-task work.
 7. **Pause at the human gate** — presents the approved plan and Task 1 brief and waits for explicit authorization. It does not load `dev-task` or start coding until authorized.
 
-**Exit gate:** interview complete with material product/stack/data/security/delivery decisions confirmed or explicitly delegated, acceptance criteria explicit, every task has files/interfaces/tests/checkable result, spec approved for non-trivial work, branch or worktree exists, no production code written, and Task 1 authorization requested.
+**Decision log template** — kept at the top of the multi-task plan file and updated whenever a decision is made or a ruling changes the plan:
+
+```markdown
+## Decisions
+- Confirmed:
+  - <topic>: <choice> — source: <user answer | existing code | user-approved delegation>
+- Delegated:
+  - <topic>: delegated by user; choice: <choice> — approved: <when/how>
+- Open:
+  - <question> — owner: <user>; blocks: <decision/task>
+```
+
+Open items only move to Confirmed after a user answer or explicit approval of a proposed default; superseded rulings keep their replacement instead of being deleted silently.
+
+**Exit gate:** interview complete with material product/stack/data/security/delivery decisions confirmed or explicitly delegated, decision log free of silently assumed entries, acceptance criteria explicit, every task has files/interfaces/tests/checkable result, spec approved for non-trivial work, branch or worktree exists, no production code written, and Task 1 authorization requested.
 
 <a id="en-skill-dev-task"></a>
 
@@ -624,10 +638,24 @@ dev-finish
 3. **Escrever a spec curta** — para trabalhos não triviais, escreve uma spec/design concisa cobrindo decisões confirmadas de stack/dados/segurança/entrega, critérios de aceite, não-objetivos e riscos, e obtém aprovação do usuário antes de codar.
 4. **Dividir em tasks** — cria fatias verticais pequenas ordenadas por dependência. Cada task é um brief autocontido para um implementer subagent fresco e inclui arquivos/interfaces, testes, critérios de aceite e escopo do commit. Divisões horizontais por camada ficam reservadas para refactors mecânicos amplos.
 5. **Isolar** — cria branch ou worktree antes da primeira implementação; nunca trabalha direto na main.
-6. **Registrar** — mantém respostas da entrevista, plano, progresso e decisões em um arquivo para trabalhos multi-task.
+6. **Registrar** — mantém respostas da entrevista, o decision log, plano, progresso e decisões em um arquivo para trabalhos multi-task.
 7. **Parar no gate humano** — apresenta o plano aprovado e o brief da Task 1 e espera autorização explícita. Não carrega o `dev-task` nem começa a codar até ser autorizado.
 
-**Exit gate:** entrevista completa com decisões materiais de produto/stack/dados/segurança/entrega confirmadas ou explicitamente delegadas, critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, spec aprovada para trabalhos não triviais, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
+**Template do decision log** — fica no topo do arquivo de plano multi-task e é atualizado sempre que uma decisão é tomada ou um ruling muda o plano:
+
+```markdown
+## Decisions
+- Confirmed:
+  - <topic>: <choice> — source: <user answer | existing code | user-approved delegation>
+- Delegated:
+  - <topic>: delegated by user; choice: <choice> — approved: <when/how>
+- Open:
+  - <question> — owner: <user>; blocks: <decision/task>
+```
+
+Itens em Open só passam para Confirmed depois de uma resposta do usuário ou de aprovação explícita de um default proposto; rulings substituídos mantêm o substituto em vez de serem apagados em silêncio.
+
+**Exit gate:** entrevista completa com decisões materiais de produto/stack/dados/segurança/entrega confirmadas ou explicitamente delegadas, decision log sem entradas assumidas em silêncio, critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, spec aprovada para trabalhos não triviais, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
 
 <a id="pt-skill-dev-task"></a>
 

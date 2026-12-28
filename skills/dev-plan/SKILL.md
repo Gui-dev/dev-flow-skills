@@ -29,6 +29,22 @@ Topics to resolve, skipping what is already answered or irrelevant:
 
 For trivial changes or bugfixes, use a lightweight interview: confirm only the decisions that affect behavior or implementation.
 
+## Decision log
+
+For multi-task work, start the plan file with this compact log and update it whenever a decision is made or a ruling changes the plan:
+
+```markdown
+## Decisions
+- Confirmed:
+  - <topic>: <choice> — source: <user answer | existing code | user-approved delegation>
+- Delegated:
+  - <topic>: delegated by user; choice: <choice> — approved: <when/how>
+- Open:
+  - <question> — owner: <user>; blocks: <decision/task>
+```
+
+Never move an item from Open to Confirmed without a user answer or explicit user approval of a proposed default. Record superseded rulings with their replacement instead of deleting them silently.
+
 ## Steps
 
 1. **Understand** — turn the interview answers into the problem, goals, non-goals, and checkable acceptance criteria.
@@ -36,11 +52,12 @@ For trivial changes or bugfixes, use a lightweight interview: confirm only the d
 3. **Write the short spec** — for non-trivial work, write a concise spec/design covering the problem, confirmed stack/data/security/delivery decisions, acceptance criteria, non-goals, and risks; get user approval before writing code.
 4. **Split into tasks** — small vertical slices ordered by dependency. Each task is a self-contained brief for a fresh implementer subagent: it lists files/interfaces, tests, acceptance criteria, and commit. Split layers horizontally only for mechanical wide refactors.
 5. **Isolate** — create a branch or worktree before the first implementation; never start on main.
-6. **Record** — keep the interview answers, plan, progress, and rulings in a file for multi-task work; record rulings when reality contradicts the plan.
+6. **Record** — keep the interview answers, decision log, plan, progress, and rulings in a file for multi-task work; record rulings when reality contradicts the plan.
 
 ## Exit gate
 
 - Interview is complete: product/scope and all material stack, data, security, and delivery decisions are confirmed or explicitly delegated.
+- The decision log has no silently assumed entries; every Confirmed item has a source and every Open item names what it blocks.
 - Acceptance criteria are explicit and checkable.
 - Every task has files/interfaces, tests, and a checkable result.
 - Spec/design is approved for non-trivial work.
