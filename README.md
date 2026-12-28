@@ -91,7 +91,7 @@ The skills are plain `SKILL.md` files with no scripts, runtime dependencies, or 
 
 | Goal | How the skills achieve it |
 | --- | --- |
-| Avoid building the wrong thing | `dev-plan` requires explicit goals, non-goals, acceptance criteria, and user approval for non-trivial specs. |
+| Avoid building the wrong thing | `dev-plan` runs a requirements interview, confirms stack/data decisions instead of guessing, and requires explicit goals, non-goals, acceptance criteria, and user approval for non-trivial specs. |
 | Keep changes small and reviewable | `dev-plan` slices work into vertical task briefs; `dev-task` runs one task at a time. |
 | Prevent skipped tests | `dev-task` enforces RED before GREEN and rejects "I'll test later" rationalizations. |
 | Avoid self-review bias | Implementer, spec reviewer, and quality reviewer are separate fresh-context subagents. |
@@ -108,6 +108,8 @@ The skills are plain `SKILL.md` files with no scripts, runtime dependencies, or 
   |
   v
 dev-plan
+  - interview user: product, users, flows, stack, data, security, delivery
+  - confirm decisions (never invent stack/DB/etc.)
   - clarify problem, goals, non-goals, acceptance criteria
   - design approach, files/interfaces, test seams, risks
   - split into vertical task briefs
@@ -151,7 +153,7 @@ dev-finish
 | Skill | Phase | Trigger | Primary output |
 | --- | --- | --- | --- |
 | `dev-flow` | Orchestrator | Start of a feature, bugfix, or multi-step change | Required phase chain, hard gates, and red flags |
-| `dev-plan` | Plan | First phase of the chain | Acceptance criteria, task briefs, branch/worktree |
+| `dev-plan` | Plan | First phase; interview before design | Confirmed stack/scope decisions, acceptance criteria, task briefs, branch/worktree |
 | `dev-task` | Execute | Once per authorized task | Reviewed, verified, committed task + review package |
 | `dev-debug` | Recover | Unexpected failure or active bugfix | Root cause, regression test, reviewed fix |
 | `dev-finish` | Close | After all tasks are complete and user authorizes finish | Whole-branch review, green suite, checklist, integration, cleanup |
@@ -180,20 +182,22 @@ dev-finish
 
 <a id="en-skill-dev-plan"></a>
 
-#### `dev-plan` — requirements, spec, task split, and isolation
+#### `dev-plan` — guided interview, spec, task split, and isolation
 
-`dev-plan` is always phase 1. Its job is to make the work small, explicit, and provable before any production code exists.
+`dev-plan` is always phase 1. Its job is to understand the product and technology choices with the user, then make the work small, explicit, and provable before any production code exists.
 
 **What it does:**
 
-1. **Understand** — states the problem, goals, non-goals, and acceptance criteria. Reads the relevant code first and asks when requirements are ambiguous.
-2. **Design the approach** — identifies exact files, interfaces, test seams, key decisions, and risks. Each step must have a checkable result.
-3. **Split into tasks** — creates small vertical slices ordered by dependency. Each task is a self-contained brief for a fresh implementer subagent and includes files/interfaces, tests, acceptance criteria, and commit scope. Horizontal layer splits are reserved for mechanical wide refactors.
-4. **Isolate** — creates a branch or worktree before the first implementation; never works directly on main.
-5. **Record** — keeps plan, progress, and rulings in a file for multi-task work.
-6. **Pause at the human gate** — presents the plan and Task 1 brief and waits for explicit authorization. It does not load `dev-task` or start coding until authorized.
+0. **Requirements interview** — never invents stack, framework, database, architecture, integrations, or scope. For an existing codebase it inspects manifests/configs first, summarizes what it found, and asks only unresolved decisions. For a greenfield idea or unclear request it runs short rounds of 3–5 questions covering product/users/flows/non-goals, platform and stack, data/storage, auth/security/integrations, delivery constraints, and acceptance criteria. It offers concrete options and recommendations, waits for answers, and records any explicit user delegation ("decide for me") as an approved decision. Trivial changes get a lightweight interview.
+1. **Understand** — turns the answers into the problem, goals, non-goals, and checkable acceptance criteria.
+2. **Design the approach** — identifies exact files, interfaces, test seams, key decisions, and risks; every decision must trace to existing code, an interview answer, or explicit user delegation.
+3. **Write the short spec** — for non-trivial work, writes a concise spec/design covering confirmed stack/data/security/delivery decisions, acceptance criteria, non-goals, and risks, and gets user approval before coding.
+4. **Split into tasks** — creates small vertical slices ordered by dependency. Each task is a self-contained brief for a fresh implementer subagent and includes files/interfaces, tests, acceptance criteria, and commit scope. Horizontal layer splits are reserved for mechanical wide refactors.
+5. **Isolate** — creates a branch or worktree before the first implementation; never works directly on main.
+6. **Record** — keeps interview answers, plan, progress, and rulings in a file for multi-task work.
+7. **Pause at the human gate** — presents the approved plan and Task 1 brief and waits for explicit authorization. It does not load `dev-task` or start coding until authorized.
 
-**Exit gate:** acceptance criteria explicit, every task has files/interfaces/tests/checkable result, branch or worktree exists, no production code written, and Task 1 authorization requested.
+**Exit gate:** interview complete with material product/stack/data/security/delivery decisions confirmed or explicitly delegated, acceptance criteria explicit, every task has files/interfaces/tests/checkable result, spec approved for non-trivial work, branch or worktree exists, no production code written, and Task 1 authorization requested.
 
 <a id="en-skill-dev-task"></a>
 
@@ -431,7 +435,7 @@ $dev-flow          # Codex
 Or invoke a specific phase explicitly:
 
 ```text
-@dev-plan    # clarify, spec, task split, branch/worktree
+@dev-plan    # interview, spec, task split, branch/worktree
 @dev-task    # execute one authorized task
 @dev-debug   # investigate and fix an unexpected failure
 @dev-finish  # review, verify, integrate, and clean up
@@ -517,7 +521,7 @@ As skills são arquivos `SKILL.md` puros, sem scripts, dependências de runtime 
 
 | Objetivo | Como as skills fazem isso |
 | --- | --- |
-| Evitar construir a coisa errada | O `dev-plan` exige objetivos, não-objetivos, critérios de aceite e aprovação do usuário para specs não triviais. |
+| Evitar construir a coisa errada | O `dev-plan` faz uma entrevista de requisitos, confirma decisões de stack/dados em vez de adivinhar e exige objetivos, não-objetivos, critérios de aceite e aprovação do usuário para specs não triviais. |
 | Manter mudanças pequenas e revisáveis | O `dev-plan` transforma o trabalho em briefs verticais; o `dev-task` executa uma task por vez. |
 | Impedir pulo de testes | O `dev-task` exige RED antes de GREEN e rejeita racionalizações como "testo depois". |
 | Evitar viés de auto-revisão | Implementador, revisor de spec e revisor de qualidade são subagentes separados em contexto fresco. |
@@ -534,6 +538,8 @@ As skills são arquivos `SKILL.md` puros, sem scripts, dependências de runtime 
   |
   v
 dev-plan
+  - entrevista o usuário: produto, usuários, fluxos, stack, dados, segurança, entrega
+  - confirma decisões (nunca inventa stack/DB/etc.)
   - esclarece problema, objetivos, não-objetivos e critérios de aceite
   - desenha abordagem, arquivos/interfaces, pontos de teste e riscos
   - divide em briefs de tasks verticais
@@ -577,7 +583,7 @@ dev-finish
 | Skill | Fase | Gatilho | Saída principal |
 | --- | --- | --- | --- |
 | `dev-flow` | Orquestrador | Início de feature, bugfix ou mudança multi-etapa | Cadeia obrigatória de fases, gates duros e red flags |
-| `dev-plan` | Planejamento | Primeira fase da cadeia | Critérios de aceite, briefs de tasks, branch/worktree |
+| `dev-plan` | Planejamento | Primeira fase; entrevista antes do design | Decisões confirmadas de stack/escopo, critérios de aceite, briefs de tasks, branch/worktree |
 | `dev-task` | Execução | Uma vez por task autorizada | Task revisada, verificada e commitada + pacote de revisão |
 | `dev-debug` | Recuperação | Falha inesperada ou correção de bug | Causa raiz, teste de regressão e correção revisada |
 | `dev-finish` | Encerramento | Após todas as tasks e com autorização para finalizar | Revisão do branch inteiro, suíte verde, checklist, integração e limpeza |
@@ -606,20 +612,22 @@ dev-finish
 
 <a id="pt-skill-dev-plan"></a>
 
-#### `dev-plan` — requisitos, spec, divisão em tasks e isolamento
+#### `dev-plan` — entrevista guiada, spec, divisão em tasks e isolamento
 
-`dev-plan` é sempre a fase 1. O trabalho dele é deixar o trabalho pequeno, explícito e comprovável antes de existir qualquer código de produção.
+`dev-plan` é sempre a fase 1. O trabalho dele é entender com o usuário as escolhas de produto e tecnologia, para então deixar o trabalho pequeno, explícito e comprovável antes de existir qualquer código de produção.
 
 **O que faz:**
 
-1. **Entender** — declara problema, objetivos, não-objetivos e critérios de aceite. Lê o código relevante primeiro e pergunta quando os requisitos estiverem ambíguos.
-2. **Desenhar a abordagem** — identifica arquivos exatos, interfaces, pontos de teste, decisões principais e riscos. Cada passo precisa ter um resultado verificável.
-3. **Dividir em tasks** — cria fatias verticais pequenas ordenadas por dependência. Cada task é um brief autocontido para um implementer subagent fresco e inclui arquivos/interfaces, testes, critérios de aceite e escopo do commit. Divisões horizontais por camada ficam reservadas para refactors mecânicos amplos.
-4. **Isolar** — cria branch ou worktree antes da primeira implementação; nunca trabalha direto na main.
-5. **Registrar** — mantém plano, progresso e decisões em um arquivo para trabalhos multi-task.
-6. **Parar no gate humano** — apresenta o plano e o brief da Task 1 e espera autorização explícita. Não carrega o `dev-task` nem começa a codar até ser autorizado.
+0. **Entrevista de requisitos** — nunca inventa stack, framework, banco de dados, arquitetura, integrações ou escopo. Para um código existente, inspeciona manifestos/configurações primeiro, resume o que encontrou e pergunta só as decisões em aberto. Para uma ideia greenfield ou pedido vago, faz rodadas curtas de 3–5 perguntas cobrindo produto/usuários/fluxos/não-objetivos, plataforma e stack, dados/armazenamento, auth/segurança/integrações, restrições de entrega e critérios de aceite. Oferece opções concretas e recomendações, espera as respostas e registra qualquer delegação explícita do usuário ("decide pra mim") como decisão aprovada. Mudanças triviais recebem uma entrevista leve.
+1. **Entender** — transforma as respostas em problema, objetivos, não-objetivos e critérios de aceite verificáveis.
+2. **Desenhar a abordagem** — identifica arquivos exatos, interfaces, pontos de teste, decisões principais e riscos; toda decisão precisa vir do código existente, de uma resposta da entrevista ou de delegação explícita do usuário.
+3. **Escrever a spec curta** — para trabalhos não triviais, escreve uma spec/design concisa cobrindo decisões confirmadas de stack/dados/segurança/entrega, critérios de aceite, não-objetivos e riscos, e obtém aprovação do usuário antes de codar.
+4. **Dividir em tasks** — cria fatias verticais pequenas ordenadas por dependência. Cada task é um brief autocontido para um implementer subagent fresco e inclui arquivos/interfaces, testes, critérios de aceite e escopo do commit. Divisões horizontais por camada ficam reservadas para refactors mecânicos amplos.
+5. **Isolar** — cria branch ou worktree antes da primeira implementação; nunca trabalha direto na main.
+6. **Registrar** — mantém respostas da entrevista, plano, progresso e decisões em um arquivo para trabalhos multi-task.
+7. **Parar no gate humano** — apresenta o plano aprovado e o brief da Task 1 e espera autorização explícita. Não carrega o `dev-task` nem começa a codar até ser autorizado.
 
-**Exit gate:** critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
+**Exit gate:** entrevista completa com decisões materiais de produto/stack/dados/segurança/entrega confirmadas ou explicitamente delegadas, critérios de aceite explícitos, toda task com arquivos/interfaces/testes/resultado verificável, spec aprovada para trabalhos não triviais, branch ou worktree existente, nenhum código de produção escrito e autorização da Task 1 solicitada.
 
 <a id="pt-skill-dev-task"></a>
 
@@ -857,7 +865,7 @@ $dev-flow          # Codex
 Ou invoque uma fase específica explicitamente:
 
 ```text
-@dev-plan    # esclarecer, spec, divisão em tasks, branch/worktree
+@dev-plan    # entrevista, spec, divisão em tasks, branch/worktree
 @dev-task    # executar uma task autorizada
 @dev-debug   # investigar e corrigir uma falha inesperada
 @dev-finish  # revisar, verificar, integrar e limpar

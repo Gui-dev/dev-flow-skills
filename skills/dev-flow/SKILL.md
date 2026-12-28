@@ -11,7 +11,7 @@ This skill is the conductor. Do not implement from this file alone, and do not i
 
 ## Required chain
 
-1. **`dev-plan`** — understand, short spec/acceptance criteria, split into vertical task briefs, create branch/worktree. Always first.
+1. **`dev-plan`** — interview user on product, stack, data, and constraints, write short spec/acceptance criteria, split into vertical task briefs, create branch/worktree. Always first.
 2. **`dev-task`** — orchestrate every task: fresh implementer subagent → fresh spec reviewer → fresh quality reviewer → fix loop → main-agent fresh verify → commit. Stop for user authorization before every task; repeat per task.
 3. **`dev-debug`** — load immediately on any unexpected failure or when fixing a bug; dispatch a fresh fix subagent, then return to `dev-task`.
 4. **`dev-finish`** — fresh whole-branch review, main-agent full suite, requirements checklist, merge/PR/keep, cleanup. Only after all tasks pass.
